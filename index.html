@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>New Year Fireworks Party</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    background:black;
+    color:white;
+    height:100vh;
+    overflow:hidden;
+    font-family:Arial, sans-serif;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+}
+
+/* Countdown */
+h1{
+    font-size:3rem;
+    margin-bottom:10px;
+}
+
+#countdown{
+    font-size:2.5rem;
+}
+
+/* Party Text */
+#partyText{
+    position:fixed;
+    top:40%;
+    left:50%;
+    transform:translate(-50%,-50%) scale(0);
+    font-size:3.5rem;
+    font-weight:bold;
+    color:gold;
+    text-align:center;
+    text-shadow:0 0 20px red,0 0 40px yellow;
+    display:none;
+    z-index:10;
+    animation:pop 1.5s ease-out forwards;
+}
+
+@keyframes pop{
+    0%{transform:translate(-50%,-50%) scale(0);opacity:0;}
+    60%{transform:translate(-50%,-50%) scale(1.2);opacity:1;}
+    100%{transform:translate(-50%,-50%) scale(1);}
+}
+
+/* Canvas */
+canvas{
+    position:fixed;
+    top:0;
+    left:0;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎆 New Year Countdown 🎆</h1>
+<div id="countdown">Loading...</div>
+
+<div id="partyText">🎉 HAPPY NEW YEAR 🎉</div>
+
+<canvas id="fireworks"></canvas>
+
+<script>
+/* ================= COUNTDOWN ================= */
+const countdownEl = document.getElementById("countdown");
+const partyText = document.getElementById("partyText");
+
+function updateCountdown(){
+    const now = new Date();
+    const newYear = new Date(now.getFullYear()+1,0,1,0,0,0);
+    const diff = newYear - now;
+
+    if(diff <= 0){
+        countdownEl.style.display="none";
+        showPartyText();
+        startFireworks();
+        clearInterval(timer);
+        return;
+    }
+
+    const h = Math.floor(diff/(1000*60*60));
+    const m = Math.floor((diff/(1000*60))%60);
+    const s = Math.floor((diff/1000)%60);
+
+    countdownEl.textContent = `${h}h ${m}m ${s}s`;
+}
+
+const timer = setInterval(updateCountdown,1000);
+updateCountdown();
+
+/* ================= TEXT ROTATION ================= */
+const messages = [
+  "🎉 HAPPY NEW YEAR 🎉",
+  "✨ Welcome 2026 ✨",
+  "💖 နှစ်သစ်မှာပျော်ရွှင်နိုင်ကြပါစေ 💖",
+  "🎆 ၁.၁.၂၀၂၆ မှစတင်၍ နှစ်သစ်မှာ ပျော်ရွှင်နိုင်ကြပါစေ။ စိတ်သွားတိုင်းကိုယ်ပါပြီး လိုအင်ဆန္ဒများပြည့်စုံကြပါစေ။ 🎆",
+  "🔥 Let’s Celebrate, fcking NEW YEAR party 🔥"
+];
+let msgIndex = 0;
+
+function showPartyText(){
+    partyText.style.display="block";
+    rotateText();
+    setInterval(rotateText,3000);
+}
+
+function rotateText(){
+    partyText.textContent = messages[msgIndex];
+    partyText.style.animation="none";
+    partyText.offsetHeight;
+    partyText.style.animation="pop 1.5s ease-out forwards";
+    msgIndex = (msgIndex+1)%messages.length;
+}
+
+/* ================= FIREWORKS ================= */
+const canvas = document.getElementById("fireworks");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let fireworks=[];
+let shake = 0;
+
+class Particle{
+    constructor(x,y,color){
+        this.x=x;
+        this.y=y;
+        this.color=color;
+        this.radius=Math.random()*3+2;
+        this.angle=Math.random()*Math.PI*2;
+        this.speed=Math.random()*8+3;
+        this.gravity=0.15;
+        this.alpha=1;
+    }
+
+    update(){
+        this.x += Math.cos(this.angle)*this.speed;
+        this.y += Math.sin(this.angle)*this.speed + this.gravity;
+        this.alpha -= 0.015;
+        this.speed *= 0.98;
+    }
+
+    draw(){
+        ctx.save();
+        ctx.globalAlpha=this.alpha;
+        ctx.beginPath();
+        ctx.arc(this.x,this.y,this.radius,0,Math.PI*2);
+        ctx.fillStyle=this.color;
+        ctx.fill();
+        ctx.restore();
+    }
+}
+
+class Firework{
+    constructor(){
+        this.x=Math.random()*canvas.width;
+        this.y=canvas.height;
+        this.targetY=Math.random()*canvas.height/2;
+        this.color=`hsl(${Math.random()*360},100%,60%)`;
+        this.speed=Math.random()*4+6;
+        this.exploded=false;
+        this.particles=[];
+    }
+
+    explode(){
+        shake = 12;
+        for(let i=0;i<120;i++){
+            this.particles.push(new Particle(this.x,this.y,this.color));
+        }
+    }
+
+    update(){
+        if(!this.exploded){
+            this.y -= this.speed;
+            if(this.y<=this.targetY){
+                this.exploded=true;
+                this.explode();
+                setTimeout(()=>this.explode(),200);
+                setTimeout(()=>this.explode(),400);
+            }
+        }
+    }
+
+    draw(){
+        if(!this.exploded){
+            ctx.beginPath();
+            ctx.arc(this.x,this.y,3,0,Math.PI*2);
+            ctx.fillStyle=this.color;
+            ctx.fill();
+        }
+    }
+}
+
+function startFireworks(){
+    setInterval(()=>{
+        for(let i=0;i<3;i++){
+            fireworks.push(new Firework());
+        }
+    },300);
+    animate();
+}
+
+function animate(){
+    ctx.save();
+
+    if(shake>0){
+        ctx.translate(
+            Math.random()*shake-shake/2,
+            Math.random()*shake-shake/2
+        );
+        shake--;
+    }
+
+    ctx.fillStyle="rgba(0,0,0,0.25)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    fireworks.forEach((fw,i)=>{
+        fw.update();
+        fw.draw();
+
+        fw.particles.forEach((p,pi)=>{
+            p.update();
+            p.draw();
+            if(p.alpha<=0) fw.particles.splice(pi,1);
+        });
+
+        if(fw.exploded && fw.particles.length===0){
+            fireworks.splice(i,1);
+        }
+    });
+
+    ctx.restore();
+    requestAnimationFrame(animate);
+}
+
+window.addEventListener("resize",()=>{
+    canvas.width=window.innerWidth;
+    canvas.height=window.innerHeight;
+});
+</script>
+
+</body>
+</html>
